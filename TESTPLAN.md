@@ -1,169 +1,172 @@
 # Frontline Tickets — API Test Plan (`SE07`)
 
-## 1. Purpose & Scope
-This test plan defines the black-box exploratory and automated API test suite for the **Frontline Tickets: Events & Claims API** (`se06-frontline-tickets-api`). All verification runs over HTTP against the running API **without modifying a single line of application code**.
-
-The suite proves that:
-1. All **Events** and **Ticket Types** CRUD endpoints (`GET`, `POST`, `PUT`, `DELETE`) honor the OpenAPI 3.1.0 contract.
-2. **Retry-safe ticket claiming** (`POST /api/events/{eventId}/claims` with `Idempotency-Key`) never issues a duplicate ticket or double-decrements remaining capacity—even when retrying the very last ticket.
-3. **Conflict rules** (`409 Conflict`) refuse claims for sold-out ticket types and refuse `Idempotency-Key` reuse with mismatched request details.
-4. **Live availability & append-only claim history** remain accurate, and historical claims preserve snapshotted tier names and prices.
-5. **Assertions are forward-compatible**: tests verify required contract fields, headers, and `ApiError` shapes rather than strict full-payload equality, so future ticket-tier fields will not break unrelated tests.
+**Version:** 1.1  
+**Last updated:** 22 Dec 2026  
+**Owner:** Ernest Asante (Frontline Tickets QA)  
+**Target API:** Frontline Tickets Events & Claims API (`se06-frontline-tickets-api`, v1.0.0)  
 
 ---
 
-## 2. Tools & Responsibilities
-**REST Assured + JUnit 5** is the sole automated test suite executed locally, in Docker, and in GitHub Actions. **Postman** is included strictly as a companion collection for manual exploratory checks (not run in CI).
+## 1. Introduction
+Frontline Tickets is an events ticketing platform whose Spring Boot REST API manages **Events**, **Ticket Types**, **Retry-Safe Ticket Claims**, **Claim History**, and **Live Availability**. The website relies on this API for every sale, and a previous untested change caused a retried claim to issue duplicate tickets.
 
-| Tool | Role in This Project | Location |
-| --- | --- | --- |
-| **REST Assured + JUnit 5 (Maven)** | Primary automated black-box HTTP regression suite (`given / when / then`, independent tests, pinned versions) | `se07-api-testing/` |
-| **Postman** | Companion collection for manual API exploration and sanity checks (not used for automated CI testing) | `se07-api-testing/postman/frontline-tickets.postman_collection.json` |
-| **Allure Report** | Visual HTML test report generated automatically on every REST Assured run without reading console logs | Generated via `allure-maven` & published in CI |
-| **Docker** | Containerizes the `se07-api-testing` REST Assured suite for reproducible execution against any `API_BASE_URL` | `Dockerfile` |
-| **GitHub Actions** | Boots the untouched SE06 API on every push, runs the containerized REST Assured suite, fails red on any failure, and uploads Allure + Surefire reports | `.github/workflows/api-tests.yml` |
+This test plan defines an automated, black-box HTTP test suite and exploratory checklist to prove the API satisfies its [OpenAPI 3.1.0 contract](http://localhost:8080/v3/api-docs) and [API Design Note](se06-frontline-tickets-api/DESIGN.md) **without modifying any application source code**.
 
 ---
 
-## 3. Endpoints & Methods in Scope
-Derived directly from the live OpenAPI description (`GET /v3/api-docs`):
+## 2. Scope & Objectives
 
-### 3.1 Events (`/api/events`)
-| Method | Endpoint | Success Status & Headers | Error Statuses Covered |
+### In Scope
+- All **Events** endpoints (`GET`, `POST`, `PUT`, `DELETE` on `/api/events` and `/api/events/{id}`).
+- All **Ticket Types** endpoints (`GET`, `POST`, `PUT`, `DELETE` on `/api/events/{eventId}/ticket-types` and `.../{id}`).
+- All **Ticket Claims & Availability** endpoints (`POST` `/claims`, `GET` `/claims`, `GET` `/claims/{claimId}`, `GET` `/availability`).
+- **OpenAPI schema verification** (`GET /v3/api-docs`).
+- Verification of HTTP status codes, required headers (`Location`, `Idempotent-Replayed`), payload contracts, `ApiError` (`400`, `404`, `409`) error shapes, **retry-safety**, **sold-out conflict refusal**, and **price/name snapshot immutability**.
+
+### Out of Scope
+- Modifying `se06-frontline-tickets-api` Java source code or `se06-frontline-tickets-api/pom.xml`.
+- Frontend UI, authentication/authorization, rate limiting, and multi-instance database persistence.
+- Multi-threaded stress/load benchmarking (functional sequential contract and idempotency guarantees are in scope).
+
+### Definition of Done
+- 100% of in-scope endpoints have automated positive, negative, and boundary tests passing in Maven and Docker.
+- Both business-critical proofs (retry-safety and sold-out conflict refusal) fail loudly if broken and pass against the baseline API.
+- GitHub Actions runs the Dockerized suite on every push, fails red on any failure, and publishes Allure + Surefire reports.
+
+---
+
+## 3. Test Approach & Technique
+- **Sole Automated Suite:** **REST Assured + JUnit 5** (Maven) following explicit `given / when / then` structure.
+- **Companion Exploratory Tool:** **Postman** collection (`se07-api-testing/postman/frontline-tickets.postman_collection.json`) for manual sanity checks (not executed in CI).
+- **Techniques Applied:**
+  - **Positive, negative, and boundary testing:** e.g., `capacity = 1`, `price = 0.00`, `capacity = 0`, negative `price`, malformed JSON, non-numeric path IDs.
+  - **Data-driven & parameterized testing (`@ParameterizedTest`):** Invalid inputs and conflict variations loaded from JSON files (`src/test/resources/testdata/*.json`) via `TestDataReader` and JUnit `@MethodSource` / `@CsvSource` rather than hardcoded inline literals.
+  - **Independent tests:** Each test creates its own isolated event and ticket type(s) with unique `Idempotency-Key` UUIDs and cleans up created events in `@AfterEach` when appropriate, so test order never matters.
+  - **Failure diagnostics:** `.log().ifValidationFails()` combined with `AllureRestAssured` prints and attaches full HTTP request/response details whenever an assertion fails.
+  - **Forward-compatible assertions:** Tests check required OpenAPI contract fields and headers—never rigid exact JSON key counts or raw full-payload equality—so upcoming ticket-tier field additions will not break unrelated tests.
+
+---
+
+## 4. Endpoints in Scope
+
+| Area | Method | Endpoint | Success Status & Headers | Error Statuses Covered |
+| --- | --- | --- | --- | --- |
+| **Events** | `GET` | `/api/events` | `200 OK` | — |
+| **Events** | `GET` | `/api/events/{id}` | `200 OK` | `400` (non-numeric ID), `404` (unknown ID) |
+| **Events** | `POST` | `/api/events` | `201 Created`, `Location` | `400` (blank fields, null `startsAt`, malformed JSON) |
+| **Events** | `PUT` | `/api/events/{id}` | `200 OK` | `400` (invalid payload), `404` (unknown ID) |
+| **Events** | `DELETE` | `/api/events/{id}` | `204 No Content` | `404` (unknown ID) |
+| **Ticket Types** | `GET` | `/api/events/{eventId}/ticket-types` | `200 OK` | `404` (unknown `eventId`) |
+| **Ticket Types** | `GET` | `/api/events/{eventId}/ticket-types/{id}` | `200 OK` | `404` (unknown or cross-event ID) |
+| **Ticket Types** | `POST` | `/api/events/{eventId}/ticket-types` | `201 Created`, `Location` | `400` (blank name, `price < 0`, `capacity < 1`), `404` (unknown `eventId`) |
+| **Ticket Types** | `PUT` | `/api/events/{eventId}/ticket-types/{id}` | `200 OK` | `400` (invalid payload), `404` (unknown or cross-event ID) |
+| **Ticket Types** | `DELETE` | `/api/events/{eventId}/ticket-types/{id}` | `204 No Content` | `404` (unknown or cross-event ID) |
+| **Claims** | `POST` | `/api/events/{eventId}/claims` | `201 Created` (`Location`) or `200 OK` (`Location`, `Idempotent-Replayed: true`) | `400` (missing/blank `Idempotency-Key`, invalid email, blank `buyerName`, null `ticketTypeId`, malformed JSON), `404` (unknown/cross-event resource), `409` (sold out or key mismatch) |
+| **Claims** | `GET` | `/api/events/{eventId}/claims` | `200 OK` (chronological) | `404` (unknown `eventId`) |
+| **Claims** | `GET` | `/api/events/{eventId}/claims/{claimId}` | `200 OK` | `404` (unknown or cross-event `claimId`) |
+| **Availability** | `GET` | `/api/events/{eventId}/availability` | `200 OK` | `404` (unknown `eventId`) |
+| **OpenAPI** | `GET` | `/v3/api-docs` | `200 OK` | — |
+
+---
+
+## 5. Business-Critical Guarantee Proofs (Exact Tests)
+
+### 5.1 Retry-Safety Guarantee (Repeated Claim Creates No Second Ticket)
+- **Test Class:** `com.frontline.tickets.tests.claims.TicketClaimApiTest`
+- **Tests:**
+  - `TC-CLM-002` — `shouldReplayIdenticalClaimWithoutIssuingDuplicateTicket()`
+    - **Given:** An isolated event and ticket type with `capacity = 3`, and a unique UUID `Idempotency-Key`.
+    - **When:** `POST /api/events/{eventId}/claims` is sent once, then retried with the identical `Idempotency-Key` and payload.
+    - **Then:** First response is `201 Created` with `Location`; second response is `200 OK` with `Idempotent-Replayed: true`, identical `Location`, and identical `id`, `ticketCode`, and `claimedAt`; `GET /claims` has **1** record and `GET /availability` shows `totalClaimed == 1`, `remaining == 2`.
+  - `TC-CLM-003` — `shouldAllowSafeRetryForLastRemainingTicket()`
+    - **Given:** An isolated ticket type with `capacity = 1` already claimed once (`remaining == 0`, `soldOut == true`).
+    - **When:** The client retries with the **same** `Idempotency-Key` and payload.
+    - **Then:** Returns `200 OK` with `Idempotent-Replayed: true` and the original claim (proving idempotency runs before the capacity check), and `GET /claims` stays at `1` claim.
+
+### 5.2 Conflict Refusal Guarantee (Sold-Out & Key Mismatch Refused with `409`)
+- **Test Class:** `com.frontline.tickets.tests.claims.TicketClaimApiTest`
+- **Tests:**
+  - `TC-CLM-004` — `shouldRefuseClaimWith409WhenTicketTypeIsSoldOut()`
+    - **Given:** An isolated ticket type with `capacity = 1` where 1 valid claim has already succeeded.
+    - **When:** A second buyer sends `POST /api/events/{eventId}/claims` with a **new** `Idempotency-Key`.
+    - **Then:** Returns `409 Conflict` with `ApiError` (`timestamp`, `status == 409`, `error == "Conflict"`, `message` mentioning `"sold out"`, `fields`); `GET /claims` remains `1` and `GET /availability` shows `remaining == 0`, `soldOut == true`.
+  - `TC-CLM-005` — `shouldRefuseIdempotencyKeyReuseWithDifferentPayloadWith409(String scenario, ...)` *(parameterized across different buyer name, different email, different ticket type, different event)*
+    - **Given:** A successful claim issued with `Idempotency-Key = K`.
+    - **When:** Another `POST /claims` reuses `K` with altered request fields or event ID.
+    - **Then:** Returns `409 Conflict` with `ApiError` (`status == 409`, `error == "Conflict"`), and no second claim is created.
+
+---
+
+## 6. Traceable Test Cases & Data Mapping
+
+| ID | Class | Scenario Summary | Data Source |
 | --- | --- | --- | --- |
-| `GET` | `/api/events` | `200 OK` | — |
-| `GET` | `/api/events/{id}` | `200 OK` | `400` (non-numeric ID), `404` (unknown ID) |
-| `POST` | `/api/events` | `201 Created`, `Location: .../api/events/{id}` | `400` (blank `name`/`venue`, null `startsAt`, malformed JSON) |
-| `PUT` | `/api/events/{id}` | `200 OK` | `400` (invalid payload), `404` (unknown ID) |
-| `DELETE` | `/api/events/{id}` | `204 No Content` | `404` (unknown ID) |
-
-### 3.2 Ticket Types (`/api/events/{eventId}/ticket-types`)
-| Method | Endpoint | Success Status & Headers | Error Statuses Covered |
-| --- | --- | --- | --- |
-| `GET` | `/api/events/{eventId}/ticket-types` | `200 OK` | `404` (unknown `eventId`) |
-| `GET` | `/api/events/{eventId}/ticket-types/{id}` | `200 OK` | `404` (unknown `eventId`, unknown `id`, or `id` belonging to a different event) |
-| `POST` | `/api/events/{eventId}/ticket-types` | `201 Created`, `Location: .../api/events/{eventId}/ticket-types/{id}` | `400` (blank `name`, negative `price`, `capacity < 1`, null `price`), `404` (unknown `eventId`) |
-| `PUT` | `/api/events/{eventId}/ticket-types/{id}` | `200 OK` | `400` (invalid payload), `404` (unknown or cross-event resource) |
-| `DELETE` | `/api/events/{eventId}/ticket-types/{id}` | `204 No Content` | `404` (unknown or cross-event resource) |
-
-### 3.3 Ticket Claims & Availability (`/api/events/{eventId}/claims`, `/availability`)
-| Method | Endpoint | Success Status & Headers | Error Statuses Covered |
-| --- | --- | --- | --- |
-| `POST` | `/api/events/{eventId}/claims` | `201 Created` + `Location` (first claim); `200 OK` + `Location` + `Idempotent-Replayed: true` (identical retry) | `400` (missing/blank `Idempotency-Key`, invalid `buyerEmail`, blank `buyerName`, null `ticketTypeId`, malformed JSON), `404` (unknown `eventId`, unknown `ticketTypeId`, or `ticketTypeId` owned by another event), `409` (sold out, or `Idempotency-Key` reused with different payload/event) |
-| `GET` | `/api/events/{eventId}/claims` | `200 OK` (chronological list) | `404` (unknown `eventId`) |
-| `GET` | `/api/events/{eventId}/claims/{claimId}` | `200 OK` | `404` (unknown `eventId`, unknown `claimId`, or claim owned by another event) |
-| `GET` | `/api/events/{eventId}/availability` | `200 OK` | `404` (unknown `eventId`) |
-
-### 3.4 OpenAPI Contract
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/v3/api-docs` | Verify OpenAPI 3.1.0 paths and component schemas (`EventResponse`, `TicketTypeResponse`, `ClaimRequest`, `ClaimResponse`, `EventAvailabilityResponse`, `TicketTypeAvailability`, `ApiError`) |
+| `TC-EVT-001`..`008` | `events.EventApiTest` | List, create (`201` + `Location`), get, update (`PUT`), delete (`204` -> `404`), parameterized `400` validation & malformed JSON, `404` on unknown ID, `400` on non-numeric ID | `testdata/events.json` |
+| `TC-TT-001`..`005` | `tickettypes.TicketTypeApiTest` | Create (`201` + `Location`, boundary `price = 0.00`, `capacity = 1`), list, get, update, delete (`204` -> `404`), cross-event `404` isolation, parameterized `400` validation (`capacity = 0`, negative price, blank name), `404` on unknown event | `testdata/ticket-types.json` |
+| `TC-CLM-001`..`010` | `claims.TicketClaimApiTest` | Claim (`201` + `Location` + `FLT-...` code), retry replay (`200` + `Idempotent-Replayed`), last-ticket retry, sold-out `409`, parameterized key-mismatch `409`, missing/blank `Idempotency-Key` `400`, parameterized invalid `ClaimRequest` `400`, missing/cross-event `404`, chronological `GET /claims`, `GET /claims/{id}`, snapshot immutability after `PUT /ticket-types` | `testdata/claims.json` |
+| `TC-AVL-001`..`003` | `claims.EventAvailabilityApiTest` | Initial availability totals, independent per-tier `soldOut` tracking when one tier sells out and another has capacity, `404` on unknown event | `testdata/claims.json` |
+| `TC-SPEC-001` | `contract.OpenApiContractTest` | `GET /v3/api-docs` verifies OpenAPI `3.1.0`, paths, and schemas (`EventResponse`, `TicketTypeResponse`, `ClaimRequest`, `ClaimResponse`, `EventAvailabilityResponse`, `ApiError`) | Live `/v3/api-docs` |
 
 ---
 
-## 4. Business-Critical Guarantee Tests (Explicit Proof Mapping)
+## 7. Environment, Project Structure & Tools
 
-### 4.1 Retry-Safety Guarantee (Repeated Claim Creates No Second Ticket)
-- **Test Class:** `com.frontline.tickets.tests.TicketClaimAndAvailabilityApiTest`
-- **Test Method 1:** `shouldReplayIdenticalClaimWithoutIssuingDuplicateTicket()`
-  - **Given:** A freshly created event and ticket type with `capacity = 3`, and a unique UUID `Idempotency-Key`.
-  - **When:** `POST /api/events/{eventId}/claims` is sent once, then retried with the **exact same** `Idempotency-Key` and JSON body.
-  - **Then:**
-    1. First call returns `201 Created`, a `Location` header ending with `/api/events/{eventId}/claims/{claimId}`, and a `ClaimResponse` matching the OpenAPI contract (`id`, `ticketCode` matching `FLT-<eventId>-\d{4}`, snapshotted `ticketTypeName` and `unitPrice`, `buyerName`, `buyerEmail`, `idempotencyKey`, `claimedAt`).
-    2. Second call returns `200 OK`, the **same** `Location` header, `Idempotent-Replayed: true`, and the **exact same** `id`, `ticketCode`, and `claimedAt`.
-    3. `GET /api/events/{eventId}/claims` contains **exactly 1** claim record.
-    4. `GET /api/events/{eventId}/availability` reports `totalClaimed == 1` and `remaining == 2` (inventory was decremented once, not twice).
-- **Test Method 2:** `shouldAllowSafeRetryForLastRemainingTicket()`
-  - **Given:** A freshly created event and ticket type with `capacity = 1`, claimed once so `remaining == 0` (`soldOut == true`).
-  - **When:** The client retries `POST /api/events/{eventId}/claims` with the **same** `Idempotency-Key` and payload.
-  - **Then:** Returns `200 OK` with `Idempotent-Replayed: true` and the original claim (proving idempotency check executes *before* capacity check), and `GET /api/events/{eventId}/claims` still has `1` claim.
+### Environment & Configuration
+- `se07-api-testing/src/test/resources/config/dev.properties` provides default `api.baseUrl=http://localhost:8080`.
+- Overridable without code changes via `-Dapi.baseUrl=...` (Maven) or `API_BASE_URL=...` (Docker / CI).
 
-### 4.2 Conflict Refusal Guarantee (Sold-Out & Key Mismatch Refused with `409`)
-- **Test Class:** `com.frontline.tickets.tests.TicketClaimAndAvailabilityApiTest`
-- **Test Method 1:** `shouldRefuseClaimWith409WhenTicketTypeIsSoldOut()`
-  - **Given:** A freshly created event and ticket type with `capacity = 1`, where 1 valid claim has already succeeded (`remaining == 0`).
-  - **When:** A second buyer sends `POST /api/events/{eventId}/claims` with a **new** `Idempotency-Key`.
-  - **Then:**
-    1. Returns `409 Conflict`.
-    2. Body matches `ApiError` contract (`timestamp` non-null, `status == 409`, `error == "Conflict"`, `message` containing `"sold out"`, `fields` map present).
-    3. `GET /api/events/{eventId}/claims` still has `1` claim, and `GET /api/events/{eventId}/availability` shows `remaining == 0` and `soldOut == true`.
-- **Test Method 2:** `shouldRefuseIdempotencyKeyReuseWithDifferentRequestWith409()`
-  - **Given:** A successful claim issued with `Idempotency-Key = K`.
-  - **When:** Another `POST /api/events/{eventId}/claims` reuses `K` with a different `buyerEmail`, `buyerName`, `ticketTypeId`, or `eventId`.
-  - **Then:** Returns `409 Conflict` with `ApiError` (`status == 409`, `error == "Conflict"`, `message` referencing the reused key), and no duplicate claim is created.
-
----
-
-## 5. Complete Scenario Matrix
-
-### 5.1 `EventApiTest` (`/api/events`)
-- `shouldListEvents()`: `GET /api/events` -> `200`, non-empty array with `id`, `name`, `venue`, `startsAt`.
-- `shouldCreateAndFetchEvent()`: `POST /api/events` -> `201`, `Location` header `/api/events/{id}`, body matches; `GET /api/events/{id}` -> `200`.
-- `shouldUpdateEvent()`: `PUT /api/events/{id}` -> `200`, updated fields reflected on subsequent `GET`.
-- `shouldDeleteEvent()`: `DELETE /api/events/{id}` -> `204`; subsequent `GET /api/events/{id}` -> `404` `ApiError`.
-- `shouldRejectInvalidEventPayloadWith400()`: Blank `name`, blank `venue`, null `startsAt` -> `400` `ApiError` with `fields.name`, `fields.venue`, `fields.startsAt`.
-- `shouldRejectMalformedJsonWith400()`: Invalid JSON body -> `400` `ApiError` (`message == "Malformed JSON request"`).
-- `shouldReturn404ForMissingEventOnGetPutDelete()`: Unknown ID on `GET`, `PUT`, `DELETE` -> `404` `ApiError`.
-- `shouldReturn400ForNonNumericEventId()`: `GET /api/events/abc` -> `400` `ApiError` with `fields.id`.
-
-### 5.2 `TicketTypeApiTest` (`/api/events/{eventId}/ticket-types`)
-- `shouldCreateListGetUpdateAndDeleteTicketType()`: Full CRUD lifecycle (`POST` `201` + `Location`, `GET` list `200`, `GET` single `200`, `PUT` `200`, `DELETE` `204`, `GET` after delete `404`).
-- `shouldEnforceEventScopeIsolationWith404()`: Accessing/updating/deleting Event A's ticket type via Event B's URL returns `404` `ApiError`.
-- `shouldRejectInvalidTicketTypeWith400()`: Blank `name`, negative `price`, `capacity < 1` -> `400` `ApiError` with populated `fields`.
-- `shouldReturn404ForUnknownEventOnTicketTypeEndpoints()`: `GET`/`POST`/`PUT`/`DELETE` against unknown `eventId` -> `404` `ApiError`.
-
-### 5.3 `TicketClaimAndAvailabilityApiTest` (`/api/events/{eventId}/claims`, `/availability`)
-- `shouldClaimTicketAndExposeInHistoryAndAvailability()`: `POST` `201` + `Location` + `ClaimResponse` fields, `GET /claims` includes claim, `GET /availability` decrements `remaining` and increments `totalClaimed`.
-- `shouldReplayIdenticalClaimWithoutIssuingDuplicateTicket()` *(Retry-safety proof #1)*.
-- `shouldAllowSafeRetryForLastRemainingTicket()` *(Retry-safety proof #2)*.
-- `shouldRefuseClaimWith409WhenTicketTypeIsSoldOut()` *(Conflict proof #1)*.
-- `shouldRefuseIdempotencyKeyReuseWithDifferentRequestWith409()` *(Conflict proof #2)*.
-- `shouldRejectMissingOrBlankIdempotencyKeyWith400()`: Missing header and blank header both return `400` `ApiError` with `fields['Idempotency-Key']`.
-- `shouldRejectInvalidClaimBodyWith400()`: Blank `buyerName`, malformed `buyerEmail`, null `ticketTypeId`, malformed JSON -> `400` `ApiError`.
-- `shouldReturn404ForMissingOrMismatchedResources()`: Unknown `eventId`, unknown `ticketTypeId`, `ticketTypeId` from another event, unknown `claimId`, or `claimId` from another event -> `404` `ApiError`.
-- `shouldPreserveClaimPriceAndNameSnapshotWhenTicketTypeChanges()`: Claim a ticket, update the ticket type's `name` and `price` via `PUT`, then verify `GET /claims/{claimId}` still holds the original `ticketTypeName` and `unitPrice`.
-- `shouldTrackMultipleTicketTypesIndependentlyInAvailability()`: Event with two tiers (e.g., Standard capacity `1`, VIP capacity `2`): selling out Standard marks Standard `soldOut == true` while Event `soldOut == false` and VIP `remaining == 2`.
-
-### 5.4 `OpenApiContractTest` (`/v3/api-docs`)
-- `shouldExposeExpectedOpenApiPathsAndSchemas()`: `GET /v3/api-docs` -> `200`, verifies OpenAPI version `3.1.0`, all endpoints under `/api/events/**`, and schemas (`EventResponse`, `TicketTypeResponse`, `ClaimRequest`, `ClaimResponse`, `EventAvailabilityResponse`, `TicketTypeAvailability`, `ApiError`).
-
----
-
-## 6. Test Design Rules
-1. **Complete Test Independence:** Every test creates its own isolated event and ticket type(s) and generates unique `Idempotency-Key` UUIDs. No test depends on execution order or mutates seeded events (`1` and `2`).
-2. **Given / When / Then Structure:** Every test method is organized into explicit `// Given`, `// When`, and `// Then` sections with Allure `@DisplayName` and `@Feature`/`@Story` metadata.
-3. **Contract-Safe Assertions (No Rigid Payload Equality):** Response assertions validate status codes, required headers (`Location`, `Idempotent-Replayed`), and OpenAPI contract fields/types without asserting exact JSON field counts—ensuring upcoming ticket-tier additions do not cause false test failures.
-
----
-
-## 7. Execution Guide (For Any QA Engineer)
-
-### Prerequisites
-- Java 21+ and Maven 3.9+ (or Docker 24+)
-- Postman (optional, for exploratory sanity checks)
-
-### 1. Start the Untouched API
-```bash
-cd se06-frontline-tickets-api
-mvn spring-boot:run
-```
-Confirm readiness: `http://localhost:8080/v3/api-docs` returns `200 OK`.
-
-### 2. Run the REST Assured Suite & Generate Allure Report (Maven)
-```bash
-cd se07-api-testing
-mvn clean test -Dapi.baseUrl=http://localhost:8080
-mvn allure:report
-```
-Open `se07-api-testing/target/site/allure-maven-plugin/index.html` in a browser.
-
-### 3. Run via Docker
-```bash
-docker build -t frontline-tickets-api-tests .
-docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 -v "$(pwd)/se07-api-testing/target/allure-results:/app/target/allure-results" frontline-tickets-api-tests
+### Suite Layout (`se07-api-testing/`)
+```text
+se07-api-testing/
+├── pom.xml                                  # Pinned REST Assured, JUnit 5, Allure, Jackson, Surefire
+├── postman/
+│   └── frontline-tickets.postman_collection.json
+└── src/test/
+    ├── java/com/frontline/tickets/
+    │   ├── base/BaseTest.java               # Config resolution, isolated setup/cleanup helpers
+    │   ├── specs/RequestSpecs.java          # Reusable RequestSpecification, Allure filter, log-on-fail, ApiError assertions
+    │   ├── models/                          # Request payload records (EventPayload, TicketTypePayload, ClaimPayload)
+    │   ├── utils/TestDataReader.java        # Loads JSON test fixtures from resources/testdata/
+    │   └── tests/
+    │       ├── events/EventApiTest.java
+    │       ├── tickettypes/TicketTypeApiTest.java
+    │       ├── claims/TicketClaimApiTest.java
+    │       ├── claims/EventAvailabilityApiTest.java
+    │       └── contract/OpenApiContractTest.java
+    └── resources/
+        ├── testdata/{events,ticket-types,claims}.json
+        ├── config/dev.properties
+        └── allure.properties
 ```
 
-### 4. Companion Exploratory Sanity Checks (Postman — Optional)
-1. Import `se07-api-testing/postman/frontline-tickets.postman_collection.json`.
-2. Ensure collection variable `baseUrl` is `http://localhost:8080`.
-3. Use individual requests for manual exploratory sanity checks alongside the automated REST Assured suite.
+---
+
+## 8. Deliverables & Execution Guide
+
+### Deliverables
+1. `TESTPLAN.md` (this test plan, committed prior to test implementation).
+2. `se07-api-testing/` (Maven REST Assured + JUnit 5 suite with external JSON data).
+3. `se07-api-testing/postman/frontline-tickets.postman_collection.json` (companion exploratory collection).
+4. `Dockerfile` & `docker/docker-compose.yml` (containerized test suite and API + test orchestration).
+5. `.github/workflows/api-tests.yml` (runs on every push, fails red on test failure, uploads Allure + Surefire artifacts).
+6. `sample-allure-report/` & `README.md` (committed sample Allure HTML report and sign-off rationale).
+
+### How to Run
+1. **Start untouched API:**
+   ```bash
+   cd se06-frontline-tickets-api
+   mvn spring-boot:run
+   ```
+2. **Run REST Assured suite & generate Allure report:**
+   ```bash
+   cd se07-api-testing
+   mvn clean test -Dapi.baseUrl=http://localhost:8080
+   mvn allure:report
+   ```
+   Open `se07-api-testing/target/site/allure-maven-plugin/index.html`.
+3. **Run via Docker:**
+   ```bash
+   docker build -t frontline-tickets-api-tests .
+   docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 -v "$(pwd)/se07-api-testing/target/allure-results:/app/target/allure-results" frontline-tickets-api-tests
+   ```
+   *(Or run both containers together via `docker compose -f docker/docker-compose.yml up --abort-on-container-exit --exit-code-from api-tests`.)*
