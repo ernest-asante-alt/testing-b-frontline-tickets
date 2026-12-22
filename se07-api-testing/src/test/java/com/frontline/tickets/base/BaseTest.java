@@ -1,41 +1,55 @@
-package com.frontline.tickets.support;
+package com.frontline.tickets.base;
 
+import com.frontline.tickets.models.EventPayload;
+import com.frontline.tickets.models.TicketTypePayload;
+import com.frontline.tickets.specs.RequestSpecs;
+import com.frontline.tickets.utils.TestDataReader;
 import io.qameta.allure.Step;
-import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
-import io.restassured.builder.RequestSpecBuilder;
-import io.restassured.http.ContentType;
-import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.math.BigDecimal;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
 
 /**
- * Shared REST Assured configuration, Allure HTTP attachment filter,
- * contract assertions, and isolated test-data helpers for Frontline Tickets API tests.
+ * Base test class responsible for environment base-URI configuration,
+ * shared RequestSpecification setup, isolated test data creation, and post-test cleanup.
  */
-public abstract class ApiTestBase {
+public abstract class BaseTest {
 
     private static final String DEFAULT_BASE_URL = "http://localhost:8080";
     protected static RequestSpecification jsonSpec;
+    private final List<Long> createdEventIds = new ArrayList<>();
 
     @BeforeAll
     static void configureRestAssured() {
         String baseUrl = resolveBaseUrl();
         RestAssured.baseURI = baseUrl;
+        RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+        jsonSpec = RequestSpecs.jsonRequestSpec(baseUrl);
+    }
 
-        jsonSpec = new RequestSpecBuilder()
-                .setBaseUri(baseUrl)
-                .setContentType(ContentType.JSON)
-                .setAccept(ContentType.JSON)
-                .addFilter(new AllureRestAssured())
-                .build();
+    @AfterEach
+    void cleanupCreatedEvents() {
+        for (Long eventId : createdEventIds) {
+            given()
+                    .spec(jsonSpec)
+            .when()
+                    .delete("/api/events/{id}", eventId)
+            .then()
+                    .statusCode(org.hamcrest.Matchers.anyOf(
+                            org.hamcrest.Matchers.is(204),
+                            org.hamcrest.Matchers.is(404)
+                    ));
+        }
+        createdEventIds.clear();
     }
 
     protected static String resolveBaseUrl() {
@@ -47,47 +61,34 @@ public abstract class ApiTestBase {
         if (envVar != null && !envVar.isBlank()) {
             return envVar.trim();
         }
-        return DEFAULT_BASE_URL;
+        Properties devProps = TestDataReader.loadProperties("config/dev.properties");
+        String configured = devProps.getProperty("api.baseUrl");
+        return (configured != null && !configured.isBlank()) ? configured.trim() : DEFAULT_BASE_URL;
     }
 
     protected static String uniqueKey() {
         return UUID.randomUUID().toString();
     }
 
-    /**
-     * Validates that an error payload conforms to the OpenAPI ApiError schema
-     * without enforcing rigid field counts (forward-compatible).
-     */
-    protected static ValidatableResponse assertApiErrorContract(
-            ValidatableResponse response,
-            int expectedStatus,
-            String expectedError) {
-        return response
-                .statusCode(expectedStatus)
-                .contentType(ContentType.JSON)
-                .body("timestamp", not(blankOrNullString()))
-                .body("status", equalTo(expectedStatus))
-                .body("error", equalTo(expectedError))
-                .body("message", not(blankOrNullString()))
-                .body("fields", notNullValue());
+    protected void registerEventForCleanup(long eventId) {
+        createdEventIds.add(eventId);
     }
 
     @Step("Create isolated test event: {name}")
     protected long createEvent(String name, String venue, String startsAt) {
-        return given()
+        long eventId = given()
                 .spec(jsonSpec)
-                .body(Map.of(
-                        "name", name,
-                        "venue", venue,
-                        "startsAt", startsAt
-                ))
+                .body(new EventPayload(name, venue, startsAt))
         .when()
                 .post("/api/events")
         .then()
+                .log().ifValidationFails()
                 .statusCode(201)
                 .extract()
                 .jsonPath()
                 .getLong("id");
+        createdEventIds.add(eventId);
+        return eventId;
     }
 
     protected long createDefaultEvent() {
@@ -103,14 +104,11 @@ public abstract class ApiTestBase {
     protected long createTicketType(long eventId, String name, BigDecimal price, int capacity) {
         return given()
                 .spec(jsonSpec)
-                .body(Map.of(
-                        "name", name,
-                        "price", price,
-                        "capacity", capacity
-                ))
+                .body(new TicketTypePayload(name, price, capacity))
         .when()
                 .post("/api/events/{eventId}/ticket-types", eventId)
         .then()
+                .log().ifValidationFails()
                 .statusCode(201)
                 .extract()
                 .jsonPath()

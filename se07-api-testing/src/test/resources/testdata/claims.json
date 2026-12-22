@@ -1,0 +1,40 @@
+{
+  "primaryBuyer": {
+    "buyerName": "Ama Mensah",
+    "buyerEmail": "ama.mensah@example.com"
+  },
+  "secondaryBuyer": {
+    "buyerName": "Kojo Boateng",
+    "buyerEmail": "kojo.boateng@example.com"
+  },
+  "invalidClaimRequests": [
+    {
+      "caseName": "Null ticketTypeId",
+      "useValidTicketTypeId": false,
+      "buyerName": "Ama Mensah",
+      "buyerEmail": "ama.mensah@example.com",
+      "expectedField": "ticketTypeId"
+    },
+    {
+      "caseName": "Blank buyerName",
+      "useValidTicketTypeId": true,
+      "buyerName": "   ",
+      "buyerEmail": "ama.mensah@example.com",
+      "expectedField": "buyerName"
+    },
+    {
+      "caseName": "Blank buyerEmail",
+      "useValidTicketTypeId": true,
+      "buyerName": "Ama Mensah",
+      "buyerEmail": "",
+      "expectedField": "buyerEmail"
+    },
+    {
+      "caseName": "Malformed buyerEmail",
+      "useValidTicketTypeId": true,
+      "buyerName": "Ama Mensah",
+      "buyerEmail": "not-a-valid-email",
+      "expectedField": "buyerEmail"
+    }
+  ]
+}

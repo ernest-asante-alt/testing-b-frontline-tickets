@@ -1,0 +1,55 @@
+{
+  "validTicketType": {
+    "name": "General Admission",
+    "price": 150.00,
+    "capacity": 50
+  },
+  "updatedTicketType": {
+    "name": "General Admission Plus",
+    "price": 185.50,
+    "capacity": 75
+  },
+  "freeBoundaryTicketType": {
+    "name": "Community Free Pass",
+    "price": 0.00,
+    "capacity": 1
+  },
+  "invalidTicketTypes": [
+    {
+      "caseName": "Blank ticket type name",
+      "payload": {
+        "name": "",
+        "price": 100.00,
+        "capacity": 10
+      },
+      "expectedFields": ["name"]
+    },
+    {
+      "caseName": "Negative ticket price",
+      "payload": {
+        "name": "Discount Tier",
+        "price": -0.01,
+        "capacity": 10
+      },
+      "expectedFields": ["price"]
+    },
+    {
+      "caseName": "Zero capacity boundary violation",
+      "payload": {
+        "name": "Empty Tier",
+        "price": 50.00,
+        "capacity": 0
+      },
+      "expectedFields": ["capacity"]
+    },
+    {
+      "caseName": "Null price",
+      "payload": {
+        "name": "Missing Price Tier",
+        "price": null,
+        "capacity": 5
+      },
+      "expectedFields": ["price"]
+    }
+  ]
+}

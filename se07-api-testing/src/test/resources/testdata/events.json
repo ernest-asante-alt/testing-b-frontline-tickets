@@ -1,0 +1,49 @@
+{
+  "validEvent": {
+    "name": "Chale Wote Live",
+    "venue": "Jamestown Harbour",
+    "startsAt": "2027-08-20T18:00:00"
+  },
+  "updatedEvent": {
+    "name": "Chale Wote Live (Extended)",
+    "venue": "Independence Square",
+    "startsAt": "2027-08-21T19:30:00"
+  },
+  "invalidEvents": [
+    {
+      "caseName": "Blank event name",
+      "payload": {
+        "name": "   ",
+        "venue": "Accra Arena",
+        "startsAt": "2027-09-01T18:00:00"
+      },
+      "expectedFields": ["name"]
+    },
+    {
+      "caseName": "Blank venue",
+      "payload": {
+        "name": "Accra Jazz Night",
+        "venue": "",
+        "startsAt": "2027-09-01T18:00:00"
+      },
+      "expectedFields": ["venue"]
+    },
+    {
+      "caseName": "Missing startsAt timestamp",
+      "payload": {
+        "name": "Accra Jazz Night",
+        "venue": "Accra Arena",
+        "startsAt": null
+      },
+      "expectedFields": ["startsAt"]
+    },
+    {
+      "caseName": "Multiple invalid fields together",
+      "payload": {
+        "name": "",
+        "venue": ""
+      },
+      "expectedFields": ["name", "venue", "startsAt"]
+    }
+  ]
+}
