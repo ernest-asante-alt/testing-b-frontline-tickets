@@ -1,0 +1,21 @@
+# Maven
+target/
+**/target/
+
+# Java / IDE
+*.class
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Allure raw results (keep committed sample-allure-report if generated)
+allure-results/
+**/allure-results/
+allure-report/
+
+# OS / Logs
+.DS_Store
+*.log
