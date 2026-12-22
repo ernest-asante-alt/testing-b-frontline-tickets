@@ -13,14 +13,15 @@ The suite proves that:
 ---
 
 ## 2. Tools & Responsibilities
+**REST Assured + JUnit 5** is the sole automated test suite executed locally, in Docker, and in GitHub Actions. **Postman** is included strictly as a companion collection for manual exploratory checks (not run in CI).
 
 | Tool | Role in This Project | Location |
 | --- | --- | --- |
-| **Postman** | Exploratory testing, manual sanity checks, inspecting raw HTTP headers/payloads, and sharing a runnable smoke collection | `se07-api-testing/postman/frontline-tickets.postman_collection.json` |
-| **REST Assured + JUnit 5 (Maven)** | Automated black-box HTTP regression suite structured in `given / when / then` with independent tests and pinned dependency versions | `se07-api-testing/` |
-| **Allure Report** | Visual HTML test report generated automatically on every run, showing pass/fail status, steps, and failure details without reading console logs | Generated via `allure-maven` & published in CI |
-| **Docker** | Containerizes the `se07-api-testing` suite for reproducible execution against any `API_BASE_URL` | `Dockerfile` |
-| **GitHub Actions** | Boots the untouched SE06 API on every push, runs the containerized suite, fails red on any test failure, and uploads Allure + Surefire reports as artifacts | `.github/workflows/api-tests.yml` |
+| **REST Assured + JUnit 5 (Maven)** | Primary automated black-box HTTP regression suite (`given / when / then`, independent tests, pinned versions) | `se07-api-testing/` |
+| **Postman** | Companion collection for manual API exploration and sanity checks (not used for automated CI testing) | `se07-api-testing/postman/frontline-tickets.postman_collection.json` |
+| **Allure Report** | Visual HTML test report generated automatically on every REST Assured run without reading console logs | Generated via `allure-maven` & published in CI |
+| **Docker** | Containerizes the `se07-api-testing` REST Assured suite for reproducible execution against any `API_BASE_URL` | `Dockerfile` |
+| **GitHub Actions** | Boots the untouched SE06 API on every push, runs the containerized REST Assured suite, fails red on any failure, and uploads Allure + Surefire reports | `.github/workflows/api-tests.yml` |
 
 ---
 
@@ -162,7 +163,7 @@ docker build -t frontline-tickets-api-tests .
 docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 -v "$(pwd)/se07-api-testing/target/allure-results:/app/target/allure-results" frontline-tickets-api-tests
 ```
 
-### 4. Run Exploratory Checks in Postman
+### 4. Companion Exploratory Sanity Checks (Postman — Optional)
 1. Import `se07-api-testing/postman/frontline-tickets.postman_collection.json`.
-2. Verify collection variable `baseUrl` is `http://localhost:8080`.
-3. Execute requests individually or via the Postman Collection Runner.
+2. Ensure collection variable `baseUrl` is `http://localhost:8080`.
+3. Use individual requests for manual exploratory sanity checks alongside the automated REST Assured suite.
