@@ -1,0 +1,724 @@
+{
+  "info": {
+    "_postman_id": "a7f2b4b1-6e28-4c4b-9e8a-202612220001",
+    "name": "Frontline Tickets API (SE07 Exploratory & Sanity Suite)",
+    "description": "Companion Postman collection for exploring and sanity-checking the Frontline Tickets Events, Ticket Types, Claims, Availability, and OpenAPI endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "ticketTypeId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "claimId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "550e8400-e29b-41d4-a716-446655440000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - OpenAPI Specification",
+      "item": [
+        {
+          "name": "GET OpenAPI Docs (/v3/api-docs)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('OpenAPI 3.1.0 paths exist', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.openapi).to.eql('3.1.0');",
+                  "  pm.expect(json.paths).to.have.property('/api/events/{eventId}/claims');",
+                  "  pm.expect(json.paths).to.have.property('/api/events/{eventId}/availability');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v3", "api-docs"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Events",
+      "item": [
+        {
+          "name": "GET List Events",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is an array of events', function () {",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(list[0]).to.include.keys('id', 'name', 'venue', 'startsAt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Location header is set', function () { pm.response.to.have.header('Location'); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('eventId', body.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Jazz Showcase\",\n  \"venue\": \"Accra Arena\",\n  \"startsAt\": \"2027-07-10T20:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            }
+          }
+        },
+        {
+          "name": "GET Event by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Returns matching event contract', function () {",
+                  "  pm.expect(pm.response.json()).to.include.keys('id', 'name', 'venue', 'startsAt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Updated name is persisted', function () {",
+                  "  pm.expect(pm.response.json().name).to.eql('Postman Jazz Showcase (Updated)');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Jazz Showcase (Updated)\",\n  \"venue\": \"Accra Arena Main Hall\",\n  \"startsAt\": \"2027-07-10T21:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}"]
+            }
+          }
+        },
+        {
+          "name": "POST Invalid Event (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ApiError includes field errors', function () {",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err.status).to.eql(400);",
+                  "  pm.expect(err.fields).to.have.property('name');",
+                  "  pm.expect(err.fields).to.have.property('startsAt');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"venue\": \"Accra\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events"]
+            }
+          }
+        },
+        {
+          "name": "GET Unknown Event (404 Not Found)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 404 Not Found', function () { pm.response.to.have.status(404); });",
+                  "pm.test('ApiError shape matches 404', function () {",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err.status).to.eql(404);",
+                  "  pm.expect(err.error).to.eql('Not Found');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/999999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "999999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Ticket Types",
+      "item": [
+        {
+          "name": "POST Create Ticket Type (Capacity 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Location header is set', function () { pm.response.to.have.header('Location'); });",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('ticketTypeId', body.id);",
+                  "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"VIP Front Row\",\n  \"price\": 250.00,\n  \"capacity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types"]
+            }
+          }
+        },
+        {
+          "name": "GET List Ticket Types for Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Array contains ticketTypeId', function () {",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types"]
+            }
+          }
+        },
+        {
+          "name": "GET Ticket Type by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('TicketType contract fields present', function () {",
+                  "  pm.expect(pm.response.json()).to.include.keys('id', 'eventId', 'name', 'price', 'capacity');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types", "{{ticketTypeId}}"]
+            }
+          }
+        },
+        {
+          "name": "PUT Update Ticket Type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Updated price applied', function () {",
+                  "  pm.expect(pm.response.json().price).to.eql(275.0);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"VIP Front Row\",\n  \"price\": 275.00,\n  \"capacity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types", "{{ticketTypeId}}"]
+            }
+          }
+        },
+        {
+          "name": "POST Invalid Ticket Type (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Validation fields populated', function () {",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err.fields).to.have.property('price');",
+                  "  pm.expect(err.fields).to.have.property('capacity');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"price\": -10,\n  \"capacity\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Ticket Claims & Availability",
+      "item": [
+        {
+          "name": "POST Claim Ticket (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Location header present', function () { pm.response.to.have.header('Location'); });",
+                  "const body = pm.response.json();",
+                  "pm.test('ClaimResponse fields valid', function () {",
+                  "  pm.expect(body).to.include.keys('id', 'ticketCode', 'eventId', 'ticketTypeId', 'ticketTypeName', 'unitPrice', 'buyerName', 'buyerEmail', 'idempotencyKey', 'claimedAt');",
+                  "});",
+                  "pm.collectionVariables.set('claimId', body.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketTypeId\": {{ticketTypeId}},\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerEmail\": \"ama.mensah@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "POST Retry Identical Claim (200 OK + Idempotent-Replayed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK on retry', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Idempotent-Replayed header is true', function () {",
+                  "  pm.expect(pm.response.headers.get('Idempotent-Replayed')).to.eql('true');",
+                  "});",
+                  "pm.test('Same claim ID returned', function () {",
+                  "  pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('claimId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketTypeId\": {{ticketTypeId}},\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerEmail\": \"ama.mensah@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "POST Claim Sold-Out Ticket Type (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 Conflict when sold out', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ApiError describes sold-out conflict', function () {",
+                  "  const err = pm.response.json();",
+                  "  pm.expect(err.status).to.eql(409);",
+                  "  pm.expect(err.error).to.eql('Conflict');",
+                  "  pm.expect(err.message.toLowerCase()).to.include('sold out');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketTypeId\": {{ticketTypeId}},\n  \"buyerName\": \"Kojo Boateng\",\n  \"buyerEmail\": \"kojo@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "POST Reuse Idempotency-Key with Different Buyer (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 Conflict on key mismatch', function () { pm.response.to.have.status(409); });",
+                  "pm.test('ApiError status is 409', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketTypeId\": {{ticketTypeId}},\n  \"buyerName\": \"Different Buyer\",\n  \"buyerEmail\": \"other@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "POST Claim Missing Idempotency-Key (400 Bad Request)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () { pm.response.to.have.status(400); });",
+                  "pm.test('ApiError references Idempotency-Key', function () {",
+                  "  pm.expect(pm.response.json().fields).to.have.property('Idempotency-Key');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticketTypeId\": {{ticketTypeId}},\n  \"buyerName\": \"Ama Mensah\",\n  \"buyerEmail\": \"ama.mensah@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "GET Claim History for Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Exactly 1 claim issued', function () {",
+                  "  pm.expect(pm.response.json()).to.have.lengthOf(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims"]
+            }
+          }
+        },
+        {
+          "name": "GET Single Claim by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Claim matches claimId', function () {",
+                  "  pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get('claimId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/claims/{{claimId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "claims", "{{claimId}}"]
+            }
+          }
+        },
+        {
+          "name": "GET Live Event Availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Availability shows soldOut true and 0 remaining', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.totalClaimed).to.eql(1);",
+                  "  pm.expect(body.totalRemaining).to.eql(0);",
+                  "  pm.expect(body.soldOut).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/availability",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "availability"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Cleanup (DELETE)",
+      "item": [
+        {
+          "name": "DELETE Ticket Type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () { pm.response.to.have.status(204); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{ticketTypeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}", "ticket-types", "{{ticketTypeId}}"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () { pm.response.to.have.status(204); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "events", "{{eventId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
