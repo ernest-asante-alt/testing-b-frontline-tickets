@@ -41,7 +41,7 @@ jobs:
       - name: Build API test suite Docker image
         run: docker build -t frontline-tickets-api-tests .
 
-      - name: Run REST Assured test suite in Docker (fails job on any test failure)
+      - name: Run REST Assured test suite in Docker
         run: |
           mkdir -p se07-api-testing/target/allure-results se07-api-testing/target/surefire-reports
           docker run --rm --network host \

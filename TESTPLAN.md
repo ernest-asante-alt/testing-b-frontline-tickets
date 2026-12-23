@@ -1,4 +1,4 @@
-# Frontline Tickets — API Test Plan (`SE07`)
+# Frontline Tickets — API Test Plan
 
 **Version:** 1.1  
 **Last updated:** 22 Dec 2026  
@@ -144,12 +144,12 @@ se07-api-testing/
 ## 8. Deliverables & Execution Guide
 
 ### Deliverables
-1. `TESTPLAN.md` (this test plan, committed prior to test implementation).
+1. `TESTPLAN.md` (test plan, scope, traceability, and guarantee proofs).
 2. `se07-api-testing/` (Maven REST Assured + JUnit 5 suite with external JSON data).
 3. `se07-api-testing/postman/frontline-tickets.postman_collection.json` (companion exploratory collection).
 4. `Dockerfile` & `docker/docker-compose.yml` (containerized test suite and API + test orchestration).
 5. `.github/workflows/api-tests.yml` (runs on every push, fails red on test failure, uploads Allure + Surefire artifacts).
-6. `sample-allure-report/` & `README.md` (committed sample Allure HTML report and sign-off rationale).
+6. `allure-report/` & `README.md` (generated Allure HTML report and test rationale).
 
 ### How to Run
 1. **Start untouched API:**

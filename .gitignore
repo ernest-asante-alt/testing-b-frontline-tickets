@@ -11,10 +11,9 @@ target/
 .project
 .settings/
 
-# Allure raw results (keep committed sample-allure-report if generated)
+# Allure temporary & raw files
 allure-results/
 **/allure-results/
-allure-report/
 .allure/
 **/.allure/
 

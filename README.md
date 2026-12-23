@@ -1,8 +1,8 @@
-# Frontline Tickets — Automated API Testing Suite (`SE07`)
+# Frontline Tickets — Automated API Testing Suite
 
-Automated black-box REST Assured + JUnit 5 + Allure test suite, Docker setup, Postman exploratory collection, and GitHub Actions CI pipeline for the **Frontline Tickets: Events & Claims API** (`se06-frontline-tickets-api`).
+Automated black-box REST Assured, JUnit 5, and Allure test suite with Docker containerization, a companion Postman collection, and a GitHub Actions CI pipeline for the **Frontline Tickets: Events & Claims API** (`se06-frontline-tickets-api`).
 
-> **Untouched API Guarantee:** `se06-frontline-tickets-api/` contains the original Spring Boot API without any source-code modifications. All verification runs strictly over HTTP.
+`se06-frontline-tickets-api/` contains the unmodified Spring Boot API under test; all verification runs strictly over HTTP.
 
 ---
 
@@ -10,18 +10,18 @@ Automated black-box REST Assured + JUnit 5 + Allure test suite, Docker setup, Po
 
 ```text
 .
-├── TESTPLAN.md                          # Test plan, scope, tools, traceability & guarantee proofs
-├── README.md                            # This test note, architecture & execution guide
-├── Dockerfile                           # Containerizes se07-api-testing (runs mvn test against API_BASE_URL)
+├── TESTPLAN.md                          # Test scope, endpoints, traceability, and guarantee proofs
+├── README.md                            # Architecture, test rationale, and execution guide
+├── Dockerfile                           # Containerizes se07-api-testing
 ├── docker/
-│   ├── api.Dockerfile                   # Containerizes the untouched SE06 API for local Compose runs
-│   └── docker-compose.yml               # Orchestrates api + api-tests containers together
+│   ├── api.Dockerfile                   # Containerizes the Frontline Tickets API
+│   └── docker-compose.yml               # Orchestrates api and api-tests containers
 ├── .github/workflows/
-│   └── api-tests.yml                    # CI pipeline: boots API, runs Dockerized suite, publishes Allure
-├── sample-allure-report/                # Sample generated Allure HTML report from a full 40-test run
-├── se06-frontline-tickets-api/          # Untouched SE06 Spring Boot API under test
-└── se07-api-testing/                    # Standalone Maven REST Assured + JUnit 5 + Allure project
-    ├── pom.xml                          # Pinned dependencies (REST Assured 5.5.5, JUnit 5.11.4, Allure 2.29.1)
+│   └── api-tests.yml                    # Runs the containerized suite on every push/PR and publishes Allure
+├── allure-report/                       # Generated Allure HTML report (40/40 passing)
+├── se06-frontline-tickets-api/          # Frontline Tickets Spring Boot API under test
+└── se07-api-testing/                    # Standalone Maven REST Assured + JUnit 5 + Allure suite
+    ├── pom.xml                          # Pinned dependency and plugin versions
     ├── postman/
     │   └── frontline-tickets.postman_collection.json
     └── src/test/
@@ -44,50 +44,50 @@ Automated black-box REST Assured + JUnit 5 + Allure test suite, Docker setup, Po
 
 ---
 
-## Test Rationale & Design Decisions
+## Test Rationale & Design
 
-1. **Proving Business-Critical Guarantees (`TicketClaimApiTest`)**
-   - **Retry Safety (`TC-CLM-002`, `TC-CLM-003`):** Verifies that retrying `POST /api/events/{eventId}/claims` with the same `Idempotency-Key` and payload returns `200 OK` (with `Idempotent-Replayed: true` and the original `Location` header), preserves the original `id`/`ticketCode`, leaves `/claims` at `1` record, and decrements inventory only once—including when retrying the very last remaining ticket.
-   - **Conflict Refusal (`TC-CLM-004`, `TC-CLM-005`):** Verifies that claiming a sold-out ticket type fails with `409 Conflict` (`ApiError` contract) without overselling, and reusing an `Idempotency-Key` with a different `buyerName`, `buyerEmail`, `ticketTypeId`, or `eventId` is refused with `409 Conflict`.
-   - **Audit Snapshot Immutability (`TC-CLM-010`):** Confirms that updating a ticket type's name or price via `PUT` never alters `ticketTypeName` or `unitPrice` on previously issued claims.
+1. **Business-Critical Guarantees (`TicketClaimApiTest`)**
+   - **Retry Safety (`TC-CLM-002`, `TC-CLM-003`):** Verifies that retrying `POST /api/events/{eventId}/claims` with the same `Idempotency-Key` and payload returns `200 OK` (`Idempotent-Replayed: true` and original `Location` header), preserves the original `id` and `ticketCode`, leaves `/claims` at `1` record, and decrements remaining inventory once—including when retrying the last available ticket.
+   - **Conflict Refusal (`TC-CLM-004`, `TC-CLM-005`):** Verifies that claiming a sold-out ticket type returns `409 Conflict` (`ApiError`) without overselling, and reusing an `Idempotency-Key` with a different `buyerName`, `buyerEmail`, `ticketTypeId`, or `eventId` returns `409 Conflict`.
+   - **Snapshot Immutability (`TC-CLM-010`):** Verifies that updating a ticket type's name or price via `PUT` does not alter `ticketTypeName` or `unitPrice` on previously issued claims.
 
 2. **Forward-Compatible Contract Validation**
-   - Future ticket-tier releases will add fields to API responses. Assertions validate required OpenAPI contract fields, types, headers (`Location`, `Idempotent-Replayed`), and `ApiError` shapes (`timestamp`, `status`, `error`, `message`, `fields`) via `JsonPath` matchers—never asserting rigid JSON key counts or raw full-body string equality.
+   - Assertions validate required OpenAPI fields, types, headers (`Location`, `Idempotent-Replayed`), and `ApiError` contracts (`timestamp`, `status`, `error`, `message`, `fields`) via `JsonPath` matchers without enforcing rigid JSON key counts or full-body string equality, so upcoming ticket-tier fields do not break unrelated tests.
 
-3. **Data-Driven & Completely Independent Tests**
-   - Validation and negative cases are driven by external JSON fixtures in `se07-api-testing/src/test/resources/testdata/` via `TestDataReader` and JUnit `@ParameterizedTest`.
-   - Every test creates its own isolated event and ticket type(s) with unique UUID `Idempotency-Key` values and cleans up created events in `@AfterEach`, ensuring test order never matters and seeded baseline events remain untouched.
+3. **Data-Driven & Independent Execution**
+   - Validation and negative inputs are externalized in `se07-api-testing/src/test/resources/testdata/` via `TestDataReader` and JUnit `@ParameterizedTest`.
+   - Each test provisions its own isolated event and ticket type(s) with unique UUID `Idempotency-Key` values and cleans up created events in `@AfterEach`.
 
-4. **Failure Diagnostics & Stakeholder Reporting**
-   - `RequestSpecs` attaches `AllureRestAssured` filters and `.log().ifValidationFails()` so failed requests/responses appear directly in the Allure HTML report and console output.
-   - The GitHub Actions workflow runs the containerized suite on every `push` and `pull_request`, fails red on any test failure, and uses `if: always()` to generate and publish `allure-report` and `test-results` artifacts even when a test fails.
+4. **Failure Diagnostics & CI Reporting**
+   - `RequestSpecs` registers `AllureRestAssured` and `.log().ifValidationFails()` to capture failing HTTP requests and responses directly in Allure reports and console logs.
+   - `.github/workflows/api-tests.yml` runs on every `push` and `pull_request`, fails the build on any test failure, and publishes `allure-report` and `test-results` artifacts.
 
 ---
 
-## How to Run
+## Execution Guide
 
-### Option 1: Docker Compose (Recommended — Zero Local Java/Maven Setup)
-Runs both the untouched SE06 API and the containerized REST Assured test suite together:
+### Docker Compose
+Runs both the API and the containerized REST Assured suite:
 ```bash
 docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit --exit-code-from api-tests
 docker compose -f docker/docker-compose.yml down
 ```
 
-### Option 2: Local Maven
-1. Start the untouched API in one terminal:
+### Local Maven
+1. Start the API:
    ```bash
    cd se06-frontline-tickets-api
    mvn spring-boot:run
    ```
-2. Run the REST Assured suite and generate the Allure HTML report in a second terminal:
+2. Run the test suite and generate the Allure report:
    ```bash
    cd se07-api-testing
    mvn clean test -Dapi.baseUrl=http://localhost:8080
    mvn allure:report
    ```
-   Open `se07-api-testing/target/site/allure-maven-plugin/index.html` (or view the committed `sample-allure-report/` via any static HTTP server, e.g. `npx serve sample-allure-report` or `python -m http.server -d sample-allure-report`).
+   Serve the generated report with `mvn -f se07-api-testing/pom.xml allure:serve` or inspect `allure-report/` via a local static server (`python -m http.server -d allure-report`).
 
-### Option 3: Standalone Docker Image Against Any Running API URL
+### Standalone Docker Image
 ```bash
 docker build -t frontline-tickets-api-tests .
 docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 \
@@ -95,5 +95,5 @@ docker run --rm -e API_BASE_URL=http://host.docker.internal:8080 \
   frontline-tickets-api-tests
 ```
 
-### Exploratory Companion (Postman)
-Import `se07-api-testing/postman/frontline-tickets.postman_collection.json` into Postman with `baseUrl=http://localhost:8080` for manual exploratory checks.
+### Postman Collection
+Import `se07-api-testing/postman/frontline-tickets.postman_collection.json` with `baseUrl=http://localhost:8080` for manual exploratory checks.
