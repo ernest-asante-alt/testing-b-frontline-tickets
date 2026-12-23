@@ -79,6 +79,8 @@ class TicketTypeApiTest extends BaseTest {
                 .response();
 
         long ticketTypeId = createResponse.jsonPath().getLong("id");
+        assertThat(createResponse.getHeader("Location"),
+                endsWith("/api/events/" + eventId + "/ticket-types/" + ticketTypeId));
         assertThat(createResponse.jsonPath().getObject("price", BigDecimal.class), comparesEqualTo(initial.price()));
 
         // Then listing ticket types for the event contains the created ticket type
