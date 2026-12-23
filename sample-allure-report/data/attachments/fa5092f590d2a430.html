@@ -1,0 +1,906 @@
+<div>Status code 200 </div>
+
+
+<h4>Body</h4>
+<div>
+    <pre class="preformated-text">
+{
+    &quot;openapi&quot;: &quot;3.1.0&quot;,
+    &quot;info&quot;: {
+        &quot;title&quot;: &quot;Frontline Tickets API&quot;,
+        &quot;description&quot;: &quot;Events, ticket types, retry-safe ticket claiming, claim history, and live availability.&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+    },
+    &quot;servers&quot;: [
+        {
+            &quot;url&quot;: &quot;http://localhost:8080&quot;,
+            &quot;description&quot;: &quot;Generated server url&quot;
+        }
+    ],
+    &quot;tags&quot;: [
+        {
+            &quot;name&quot;: &quot;Ticket Claims &amp; Availability&quot;,
+            &quot;description&quot;: &quot;Retry-safe ticket claiming, claim history, and live availability&quot;
+        }
+    ],
+    &quot;paths&quot;: {
+        &quot;/api/events/{id}&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;event-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;get&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/EventResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;put&quot;: {
+                &quot;tags&quot;: [
+                    &quot;event-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;update&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;requestBody&quot;: {
+                    &quot;content&quot;: {
+                        &quot;application/json&quot;: {
+                            &quot;schema&quot;: {
+                                &quot;$ref&quot;: &quot;#/components/schemas/EventRequest&quot;
+                            }
+                        }
+                    },
+                    &quot;required&quot;: true
+                },
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/EventResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;delete&quot;: {
+                &quot;tags&quot;: [
+                    &quot;event-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;delete&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;
+                    }
+                }
+            }
+        },
+        &quot;/api/events/{eventId}/ticket-types/{id}&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;ticket-type-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;get_1&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    },
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;put&quot;: {
+                &quot;tags&quot;: [
+                    &quot;ticket-type-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;update_1&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    },
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;requestBody&quot;: {
+                    &quot;content&quot;: {
+                        &quot;application/json&quot;: {
+                            &quot;schema&quot;: {
+                                &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeRequest&quot;
+                            }
+                        }
+                    },
+                    &quot;required&quot;: true
+                },
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;delete&quot;: {
+                &quot;tags&quot;: [
+                    &quot;ticket-type-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;delete_1&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    },
+                    {
+                        &quot;name&quot;: &quot;id&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;
+                    }
+                }
+            }
+        },
+        &quot;/api/events&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;event-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;list&quot;,
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;array&quot;,
+                                    &quot;items&quot;: {
+                                        &quot;$ref&quot;: &quot;#/components/schemas/EventResponse&quot;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;post&quot;: {
+                &quot;tags&quot;: [
+                    &quot;event-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;create&quot;,
+                &quot;requestBody&quot;: {
+                    &quot;content&quot;: {
+                        &quot;application/json&quot;: {
+                            &quot;schema&quot;: {
+                                &quot;$ref&quot;: &quot;#/components/schemas/EventRequest&quot;
+                            }
+                        }
+                    },
+                    &quot;required&quot;: true
+                },
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/EventResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        &quot;/api/events/{eventId}/ticket-types&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;ticket-type-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;list_1&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;array&quot;,
+                                    &quot;items&quot;: {
+                                        &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeResponse&quot;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;post&quot;: {
+                &quot;tags&quot;: [
+                    &quot;ticket-type-controller&quot;
+                ],
+                &quot;operationId&quot;: &quot;create_1&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;requestBody&quot;: {
+                    &quot;content&quot;: {
+                        &quot;application/json&quot;: {
+                            &quot;schema&quot;: {
+                                &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeRequest&quot;
+                            }
+                        }
+                    },
+                    &quot;required&quot;: true
+                },
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;OK&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeResponse&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        &quot;/api/events/{eventId}/claims&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;Ticket Claims &amp; Availability&quot;
+                ],
+                &quot;summary&quot;: &quot;List claim history for an event&quot;,
+                &quot;description&quot;: &quot;Returns all issued ticket claims for an event in chronological order.&quot;,
+                &quot;operationId&quot;: &quot;list_2&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;Claim history returned&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;array&quot;,
+                                    &quot;items&quot;: {
+                                        &quot;$ref&quot;: &quot;#/components/schemas/ClaimResponse&quot;
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    &quot;404&quot;: {
+                        &quot;description&quot;: &quot;Event not found&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            &quot;post&quot;: {
+                &quot;tags&quot;: [
+                    &quot;Ticket Claims &amp; Availability&quot;
+                ],
+                &quot;summary&quot;: &quot;Claim a ticket for an event&quot;,
+                &quot;description&quot;: &quot;Issues a ticket for the specified event and ticket type. Safe to retry with the same Idempotency-Key and payload.&quot;,
+                &quot;operationId&quot;: &quot;claim&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    },
+                    {
+                        &quot;name&quot;: &quot;Idempotency-Key&quot;,
+                        &quot;in&quot;: &quot;header&quot;,
+                        &quot;description&quot;: &quot;Unique client key (e.g., UUID) guaranteeing retry-safe claiming&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;string&quot;
+                        }
+                    }
+                ],
+                &quot;requestBody&quot;: {
+                    &quot;content&quot;: {
+                        &quot;application/json&quot;: {
+                            &quot;schema&quot;: {
+                                &quot;$ref&quot;: &quot;#/components/schemas/ClaimRequest&quot;
+                            }
+                        }
+                    },
+                    &quot;required&quot;: true
+                },
+                &quot;responses&quot;: {
+                    &quot;201&quot;: {
+                        &quot;description&quot;: &quot;Ticket claim created&quot;,
+                        &quot;headers&quot;: {
+                            &quot;Location&quot;: {
+                                &quot;description&quot;: &quot;URI of the created claim&quot;,
+                                &quot;style&quot;: &quot;simple&quot;,
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;string&quot;
+                                }
+                            }
+                        },
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ClaimResponse&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;Idempotent retry — returns the original claim without creating a duplicate&quot;,
+                        &quot;headers&quot;: {
+                            &quot;Idempotent-Replayed&quot;: {
+                                &quot;description&quot;: &quot;Set to true when replaying a previous claim&quot;,
+                                &quot;style&quot;: &quot;simple&quot;,
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;boolean&quot;
+                                }
+                            },
+                            &quot;Location&quot;: {
+                                &quot;description&quot;: &quot;URI of the existing claim&quot;,
+                                &quot;style&quot;: &quot;simple&quot;,
+                                &quot;schema&quot;: {
+                                    &quot;type&quot;: &quot;string&quot;
+                                }
+                            }
+                        },
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ClaimResponse&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;400&quot;: {
+                        &quot;description&quot;: &quot;Invalid input or missing/blank Idempotency-Key&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;404&quot;: {
+                        &quot;description&quot;: &quot;Event or ticket type not found&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;409&quot;: {
+                        &quot;description&quot;: &quot;Ticket type sold out or Idempotency-Key reused with different request details&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        &quot;/api/events/{eventId}/claims/{claimId}&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;Ticket Claims &amp; Availability&quot;
+                ],
+                &quot;summary&quot;: &quot;Get a single ticket claim&quot;,
+                &quot;description&quot;: &quot;Fetches one claim record belonging to the given event.&quot;,
+                &quot;operationId&quot;: &quot;get_2&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    },
+                    {
+                        &quot;name&quot;: &quot;claimId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;Claim found&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ClaimResponse&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;404&quot;: {
+                        &quot;description&quot;: &quot;Event or claim not found&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        &quot;/api/events/{eventId}/availability&quot;: {
+            &quot;get&quot;: {
+                &quot;tags&quot;: [
+                    &quot;Ticket Claims &amp; Availability&quot;
+                ],
+                &quot;summary&quot;: &quot;Get live event ticket availability&quot;,
+                &quot;description&quot;: &quot;Returns remaining ticket counts per ticket type and overall event totals.&quot;,
+                &quot;operationId&quot;: &quot;availability&quot;,
+                &quot;parameters&quot;: [
+                    {
+                        &quot;name&quot;: &quot;eventId&quot;,
+                        &quot;in&quot;: &quot;path&quot;,
+                        &quot;required&quot;: true,
+                        &quot;schema&quot;: {
+                            &quot;type&quot;: &quot;integer&quot;,
+                            &quot;format&quot;: &quot;int64&quot;
+                        }
+                    }
+                ],
+                &quot;responses&quot;: {
+                    &quot;200&quot;: {
+                        &quot;description&quot;: &quot;Availability returned&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/EventAvailabilityResponse&quot;
+                                }
+                            }
+                        }
+                    },
+                    &quot;404&quot;: {
+                        &quot;description&quot;: &quot;Event not found&quot;,
+                        &quot;content&quot;: {
+                            &quot;*/*&quot;: {
+                                &quot;schema&quot;: {
+                                    &quot;$ref&quot;: &quot;#/components/schemas/ApiError&quot;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    &quot;components&quot;: {
+        &quot;schemas&quot;: {
+            &quot;EventRequest&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;name&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;minLength&quot;: 1
+                    },
+                    &quot;venue&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;minLength&quot;: 1
+                    },
+                    &quot;startsAt&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;format&quot;: &quot;date-time&quot;
+                    }
+                },
+                &quot;required&quot;: [
+                    &quot;name&quot;,
+                    &quot;startsAt&quot;,
+                    &quot;venue&quot;
+                ]
+            },
+            &quot;EventResponse&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;id&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;
+                    },
+                    &quot;name&quot;: {
+                        &quot;type&quot;: &quot;string&quot;
+                    },
+                    &quot;venue&quot;: {
+                        &quot;type&quot;: &quot;string&quot;
+                    },
+                    &quot;startsAt&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;format&quot;: &quot;date-time&quot;
+                    }
+                }
+            },
+            &quot;TicketTypeRequest&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;name&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;minLength&quot;: 1
+                    },
+                    &quot;price&quot;: {
+                        &quot;type&quot;: &quot;number&quot;,
+                        &quot;minimum&quot;: 0.00
+                    },
+                    &quot;capacity&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int32&quot;,
+                        &quot;minimum&quot;: 1
+                    }
+                },
+                &quot;required&quot;: [
+                    &quot;name&quot;,
+                    &quot;price&quot;
+                ]
+            },
+            &quot;TicketTypeResponse&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;properties&quot;: {
+                    &quot;id&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;
+                    },
+                    &quot;eventId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;
+                    },
+                    &quot;name&quot;: {
+                        &quot;type&quot;: &quot;string&quot;
+                    },
+                    &quot;price&quot;: {
+                        &quot;type&quot;: &quot;number&quot;
+                    },
+                    &quot;capacity&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int32&quot;
+                    }
+                }
+            },
+            &quot;ClaimRequest&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;description&quot;: &quot;Request payload to claim a single ticket for an event&quot;,
+                &quot;properties&quot;: {
+                    &quot;ticketTypeId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;description&quot;: &quot;ID of the ticket type/tier being claimed&quot;,
+                        &quot;example&quot;: 2
+                    },
+                    &quot;buyerName&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;description&quot;: &quot;Full name of the buyer&quot;,
+                        &quot;example&quot;: &quot;Ama Mensah&quot;,
+                        &quot;minLength&quot;: 1
+                    },
+                    &quot;buyerEmail&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;format&quot;: &quot;email&quot;,
+                        &quot;description&quot;: &quot;Email address of the buyer&quot;,
+                        &quot;example&quot;: &quot;ama.mensah@example.com&quot;,
+                        &quot;minLength&quot;: 1
+                    }
+                },
+                &quot;required&quot;: [
+                    &quot;buyerEmail&quot;,
+                    &quot;buyerName&quot;,
+                    &quot;ticketTypeId&quot;
+                ]
+            },
+            &quot;ClaimResponse&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;description&quot;: &quot;Issued ticket claim record&quot;,
+                &quot;properties&quot;: {
+                    &quot;id&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 1
+                    },
+                    &quot;ticketCode&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;FLT-1-0001&quot;
+                    },
+                    &quot;eventId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 1
+                    },
+                    &quot;ticketTypeId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 2
+                    },
+                    &quot;ticketTypeName&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;Early bird&quot;
+                    },
+                    &quot;unitPrice&quot;: {
+                        &quot;type&quot;: &quot;number&quot;,
+                        &quot;example&quot;: 100.0
+                    },
+                    &quot;buyerName&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;Ama Mensah&quot;
+                    },
+                    &quot;buyerEmail&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;ama.mensah@example.com&quot;
+                    },
+                    &quot;idempotencyKey&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;
+                    },
+                    &quot;claimedAt&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;format&quot;: &quot;date-time&quot;,
+                        &quot;example&quot;: &quot;2026-12-17T09:00:00Z&quot;
+                    }
+                }
+            },
+            &quot;ApiError&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;description&quot;: &quot;Standard error payload returned by all API endpoints&quot;,
+                &quot;properties&quot;: {
+                    &quot;timestamp&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;format&quot;: &quot;date-time&quot;,
+                        &quot;example&quot;: &quot;2026-12-17T09:00:00Z&quot;
+                    },
+                    &quot;status&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int32&quot;,
+                        &quot;example&quot;: 409
+                    },
+                    &quot;error&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;Conflict&quot;
+                    },
+                    &quot;message&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;Ticket type &#39;Conference pass&#39; for event 2 is sold out&quot;
+                    },
+                    &quot;fields&quot;: {
+                        &quot;type&quot;: &quot;object&quot;,
+                        &quot;additionalProperties&quot;: {
+                            &quot;type&quot;: &quot;string&quot;
+                        },
+                        &quot;description&quot;: &quot;Field-level validation details (empty when not applicable)&quot;
+                    }
+                }
+            },
+            &quot;EventAvailabilityResponse&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;description&quot;: &quot;Live ticket availability breakdown for an event&quot;,
+                &quot;properties&quot;: {
+                    &quot;eventId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 1
+                    },
+                    &quot;totalCapacity&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int32&quot;,
+                        &quot;example&quot;: 550
+                    },
+                    &quot;totalClaimed&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 1
+                    },
+                    &quot;totalRemaining&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 549
+                    },
+                    &quot;soldOut&quot;: {
+                        &quot;type&quot;: &quot;boolean&quot;,
+                        &quot;example&quot;: false
+                    },
+                    &quot;ticketTypes&quot;: {
+                        &quot;type&quot;: &quot;array&quot;,
+                        &quot;items&quot;: {
+                            &quot;$ref&quot;: &quot;#/components/schemas/TicketTypeAvailability&quot;
+                        }
+                    }
+                }
+            },
+            &quot;TicketTypeAvailability&quot;: {
+                &quot;type&quot;: &quot;object&quot;,
+                &quot;description&quot;: &quot;Availability summary for a single ticket type/tier&quot;,
+                &quot;properties&quot;: {
+                    &quot;ticketTypeId&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 2
+                    },
+                    &quot;name&quot;: {
+                        &quot;type&quot;: &quot;string&quot;,
+                        &quot;example&quot;: &quot;Early bird&quot;
+                    },
+                    &quot;price&quot;: {
+                        &quot;type&quot;: &quot;number&quot;,
+                        &quot;example&quot;: 100.0
+                    },
+                    &quot;capacity&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int32&quot;,
+                        &quot;example&quot;: 50
+                    },
+                    &quot;claimed&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 1
+                    },
+                    &quot;remaining&quot;: {
+                        &quot;type&quot;: &quot;integer&quot;,
+                        &quot;format&quot;: &quot;int64&quot;,
+                        &quot;example&quot;: 49
+                    },
+                    &quot;soldOut&quot;: {
+                        &quot;type&quot;: &quot;boolean&quot;,
+                        &quot;example&quot;: false
+                    }
+                }
+            }
+        }
+    }
+}    </pre>
+</div>
+
+<h4>Headers</h4>
+<div>
+        <div>Keep-Alive: timeout=60</div>
+        <div>Connection: keep-alive</div>
+        <div>Content-Length: 11143</div>
+        <div>Date: Wed, 23 Dec 2026 08:02:19 GMT</div>
+        <div>Content-Type: application/json</div>
+</div>
+
+

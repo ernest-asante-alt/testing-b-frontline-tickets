@@ -1,0 +1,30 @@
+<div>POST to http://localhost:8080/api/events/18/claims</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;ticketTypeId&quot;: 22,
+    &quot;buyerName&quot;: &quot;Ama Mensah&quot;,
+    &quot;buyerEmail&quot;: &quot;another@example.com&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Idempotency-Key: 2a861f89-f93a-446c-8d30-7228d90f8504</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:8080/api/events/18/claims&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Idempotency-Key: 2a861f89-f93a-446c-8d30-7228d90f8504&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;ticketTypeId&quot;: 22,
+    &quot;buyerName&quot;: &quot;Ama Mensah&quot;,
+    &quot;buyerEmail&quot;: &quot;another@example.com&quot;
+}&#39;
+    </div>
+
