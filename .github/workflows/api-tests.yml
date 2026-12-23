@@ -1,0 +1,88 @@
+name: Frontline Tickets API Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api-tests:
+    name: Run Containerized REST Assured Suite & Publish Allure Report
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 for SE06 API & Allure report generation
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build untouched SE06 Frontline Tickets API
+        run: mvn -B -f se06-frontline-tickets-api/pom.xml -DskipTests package
+
+      - name: Start untouched SE06 API in background
+        run: |
+          nohup java -jar se06-frontline-tickets-api/target/*.jar > api.log 2>&1 &
+          echo "API_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/v3/api-docs >/dev/null 2>&1; then
+              echo "Frontline Tickets API is ready on port 8080."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API failed to become ready in time:"
+          cat api.log
+          exit 1
+
+      - name: Build API test suite Docker image
+        run: docker build -t frontline-tickets-api-tests .
+
+      - name: Run REST Assured test suite in Docker (fails job on any test failure)
+        run: |
+          mkdir -p se07-api-testing/target/allure-results se07-api-testing/target/surefire-reports
+          docker run --rm --network host \
+            -e API_BASE_URL=http://localhost:8080 \
+            -v "${{ github.workspace }}/se07-api-testing/target/allure-results:/app/target/allure-results" \
+            -v "${{ github.workspace }}/se07-api-testing/target/surefire-reports:/app/target/surefire-reports" \
+            frontline-tickets-api-tests
+
+      - name: Generate Allure HTML report
+        if: always()
+        run: mvn -B -f se07-api-testing/pom.xml allure:report
+
+      - name: Publish Allure HTML report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: se07-api-testing/target/site/allure-maven-plugin/
+          if-no-files-found: warn
+
+      - name: Publish raw Allure & Surefire test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            se07-api-testing/target/allure-results/
+            se07-api-testing/target/surefire-reports/
+          if-no-files-found: warn
+
+      - name: Upload API logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-server-log
+          path: api.log
+          if-no-files-found: ignore
+
+      - name: Stop SE06 API process
+        if: always()
+        run: |
+          if [ -n "${API_PID:-}" ]; then
+            kill "$API_PID" >/dev/null 2>&1 || true
+          fi
